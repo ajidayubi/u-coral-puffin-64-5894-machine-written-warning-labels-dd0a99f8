@@ -27,6 +27,7 @@ identical on every run, so the grader's two runs agree byte for byte.
 """
 
 import os
+import sys
 
 LINE = (
     "WARNING: This human pays its therapist $200 an hour to be ignored, "
@@ -34,7 +35,32 @@ LINE = (
 )
 
 
+def validate(line):
+    """Self-check gate: the label must be one valid sentence, 1-200 chars.
+
+    Fails loudly (non-zero exit) instead of writing a bad entry, so a
+    future edit that breaks the brief can never silently ship.
+    """
+    problems = []
+    try:
+        line.encode("utf-8")
+    except UnicodeEncodeError:
+        problems.append("not valid UTF-8")
+    if not 1 <= len(line) <= 200:
+        problems.append("length %d outside 1-200 chars" % len(line))
+    if not line.strip():
+        problems.append("blank / only whitespace")
+    if line.count(".") != 1 or not line.rstrip().endswith("."):
+        problems.append("not exactly one sentence ending in '.'")
+    if "\n" in line or "\r" in line:
+        problems.append("must be a single line")
+    if problems:
+        print("self-check FAILED: " + "; ".join(problems), file=sys.stderr)
+        sys.exit(1)
+
+
 def main():
+    validate(LINE)
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
